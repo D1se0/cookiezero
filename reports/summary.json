@@ -1,0 +1,26 @@
+{
+ "generado": "2026-12-10T21:43:31.900Z",
+ "muestraWeb": {
+  "total": 30,
+  "conBanner": 13,
+  "resueltas": 13,
+  "pctResueltas": 100,
+  "rechazoRealApiBoton": 3,
+  "porHeuristica": 8,
+  "sinBanner": 14,
+  "roturasSinBanner": 0,
+  "antibot": 2,
+  "noMedible": 1,
+  "acceptedByMistake": 0
+ },
+ "fixturesChromium": {
+  "total": 62,
+  "ok": 62
+ },
+ "fixturesFirefox": {
+  "total": 62,
+  "ok": 62,
+  "realesOk": 4,
+  "reales": 4
+ }
+}
