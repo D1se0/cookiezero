@@ -30,6 +30,14 @@ export const REJECT = [
   'odmitnout', 'odmitnout vse', 'odmitnout vsechny', 'pouze nezbytne', 'pokracovat bez souhlasu',
 ];
 
+// Raíces de verbos de rechazo (prefijo, ya normalizadas): cubre "odrzucam i chce...", "rechazar y configurar", etc.
+export const REJECT_STEMS = ['rechaz', 'reject', 'refus', 'ablehn', 'rifiut', 'rejeit', 'recus', 'weiger', 'afwijz', 'odrzuc', 'avvis', 'afvis', 'hylka', 'odmit', 'baztert', 'rebutj', 'rexeit', 'denegar', 'decline', 'deny'];
+// "Rechazar todo" frente al "reject" suelto de una fila/propósito.
+export const ALL_WORD = /(^|\s)(all|alle|alles|alla|tout|toute|toutes|todo|todas|todos|tutto|tutti|tutte|tudo|wszystk\w*|kaikki|vse|vsechn\w*|totes|guztiak|non-essential|optional)(\s|$)/;
+export const ROW_REJECT = ['reject', 'rechazar', 'ablehnen', 'refuser', 'rifiuta', 'rejeitar', 'weigeren', 'odrzuc', 'avvisa', 'afvis', 'avvis', 'hylkaa', 'odmitnout', 'rebutjar', 'rexeitar', 'baztertu', 'decline', 'deny', 'off', 'no'];
+// Si la etiqueta mezcla rechazo con pago/suscripción, NO se pulsa.
+export const PAY_WORDS = /(suscri|subscri|abonn|abonament|abbon|\babo\b|pagar|\bpay\b|pagamento|zahlen|bezahl|betalen|premium|comprar|precio|price|€|\$)/;
+
 // Frases PROHIBIDAS: nunca pulsar (aceptar, pagar, suscribirse...).
 export const FORBIDDEN = [
   'aceptar', 'acepto', 'aceptar todo', 'aceptar todas', 'accept', 'accept all', 'allow all', 'allow', 'agree', 'i agree', 'ok', 'got it', 'consent', 'yes',
@@ -56,6 +64,7 @@ export const SETTINGS = [
 
 // "Guardar / confirmar selección" (segundo paso). Debe usarse tras desmarcar todo.
 export const SAVE = [
+  'apply settings', 'apply', 'apply choices', 'einstellungen anwenden', 'anwenden', 'appliquer', 'appliquer les choix', 'aplicar', 'aplicar configuracion', 'aplicar ajustes', 'applica', 'applica impostazioni', 'toepassen', 'instellingen toepassen', 'zastosuj', 'tillampa', 'anvend', 'ta i bruk', 'kayta asetukset', 'pouzit nastaveni',
   'guardar', 'guardar y salir', 'guardar preferencias', 'guardar configuracion', 'guardar ajustes', 'confirmar seleccion', 'confirmar mis opciones', 'confirmar', 'confirmar preferencias', 'guardar y cerrar', 'guardar selecciones',
   'desar', 'desar i sortir', 'confirmar la seleccio', 'gorde', 'gardar', 'gardar e saír',
   'save', 'save & exit', 'save and exit', 'save settings', 'save preferences', 'confirm my choices', 'confirm choices', 'confirm selection', 'save choices', 'save & close', 'save and close', 'save my choices', 'confirm',
@@ -82,4 +91,6 @@ export const NOT_COOKIE_HINTS = [
 
 export const ID_CLASS_HINT = /(cookie|consent|gdpr|cmp|privacy|onetrust|didomi|cookiebot|sp_message|qc-cmp|usercentrics|truste|cc-window|cc_banner|cky|borlabs|klaro|axeptio|osano|iubenda|termly|sirdata|tc[-_]?privacy|cookiefirst|cookiescript|cookieinfo|moove|civic)/i;
 export const REJECT_ATTR_HINT = /(reject|decline|deny|refuse|necessary|essential|disagree|optout|opt-out|rechaz|ablehn)/i;
-export const ACCEPT_ATTR_HINT = /(accept|agree|allow|consent-all|accept-all|acepta|zustimm|akzept|allowall)/i;
+// Tokens completos (no subcadenas): "cursor-not-allowed" NO es "allow". Se separa camelCase antes de comparar.
+const ACCEPT_TOKEN = /(?:^|[^a-z])(accept|agree|allow|acepta|aceptar|akzeptieren|akzeptiere|zustimmen|accepter|accetta)(?![a-z])/;
+export const ACCEPT_ATTR_HINT = { test: (s: string) => ACCEPT_TOKEN.test(s.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/(?:not|dis)[-_ ]?allow(?:ed)?/g, '')) };

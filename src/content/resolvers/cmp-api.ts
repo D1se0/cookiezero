@@ -5,9 +5,9 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const CMP_APIS: CmpApi[] = [
   { name: 'OneTrust', verified: false, detect: (w) => typeof w.OneTrust?.RejectAll === 'function', reject: (w) => { w.OneTrust.RejectAll(); } },
-  { name: 'Cookiebot', verified: false, detect: (w) => typeof w.Cookiebot?.submitCustomConsent === 'function' && !!w.Cookiebot.dialog,
+  { name: 'Cookiebot', verified: true /* en vivo: berria.eus -> declined=true */, detect: (w) => typeof w.Cookiebot?.submitCustomConsent === 'function' && !!w.Cookiebot.dialog,
     reject: (w) => { w.Cookiebot.submitCustomConsent(false, false, false); } },
-  { name: 'Didomi', verified: false, detect: (w) => typeof w.Didomi?.setUserDisagreeToAll === 'function', reject: (w) => { w.Didomi.setUserDisagreeToAll(); } },
+  { name: 'Didomi', verified: true /* en vivo: marca.com -> getUserStatus: 17 purposes disabled */, detect: (w) => typeof w.Didomi?.setUserDisagreeToAll === 'function', reject: (w) => { w.Didomi.setUserDisagreeToAll(); } },
   { name: 'Usercentrics', verified: false, detect: (w) => typeof w.UC_UI?.denyAllConsents === 'function' && w.UC_UI.isInitialized?.() !== false,
     reject: async (w) => { await w.UC_UI.denyAllConsents(); try { await w.UC_UI.closeCMP?.(); } catch { /* */ } } },
   { name: 'Osano', verified: false, detect: (w) => typeof w.Osano?.cm?.denyAll === 'function', reject: (w) => { w.Osano.cm.denyAll(); } },
@@ -25,7 +25,7 @@ export async function tryApiReject(w: any): Promise<{ cmp: string; ok: boolean }
 }
 
 /** Estado TCF: true si algún propósito tiene consentimiento (métrica acceptedByMistake). */
-export function tcfConsentState(w: any): Promise<{ present: boolean; anyConsent: boolean }> {
+export function tcfConsentState(w: any): Promise<{ present: boolean; anyConsent: boolean; event?: string }> {
   return new Promise((resolve) => {
     if (typeof w.__tcfapi !== 'function') return resolve({ present: false, anyConsent: false });
     const t = setTimeout(() => resolve({ present: true, anyConsent: false }), 1500);
@@ -33,7 +33,7 @@ export function tcfConsentState(w: any): Promise<{ present: boolean; anyConsent:
       w.__tcfapi('getTCData', 2, (d: any, ok: boolean) => {
         clearTimeout(t);
         const p = d?.purpose?.consents ?? {};
-        resolve({ present: true, anyConsent: !!ok && Object.values(p).some(Boolean) });
+        resolve({ present: true, event: d?.eventStatus, anyConsent: !!ok && Object.values(p).some(Boolean) });
       });
     } catch { clearTimeout(t); resolve({ present: true, anyConsent: false }); }
   });

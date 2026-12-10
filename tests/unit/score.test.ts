@@ -21,6 +21,7 @@ describe('detector: negativos (falsos positivos)', () => {
     ['captcha', { text: 'Verifica que eres humano captcha' }],
   ];
   for (const [n, o] of neg) it(n, () => expect(scoreFeatures(f(o)).score).toBeLessThan(THRESHOLD_HIDE));
+  it('veto: cabecera/nav/footer pegajosos', () => { for (const tag of ['header', 'nav', 'footer']) expect(scoreFeatures(f({ tag, text: 'cookies privacidad', idClass: 'cookie-x' })).veto).toBe('structural-tag'); });
   it('veto: <main>', () => expect(scoreFeatures(f({ tag: 'main', text: 'cookies cookies cookie consent', idClass: 'cookie' })).veto).toBe('main-like'));
   it('veto: contiene article', () => expect(scoreFeatures(f({ isMainLike: true, text: 'cookies' })).score).toBeLessThan(0));
   it('veto: artículo largo sobre cookies de chocolate', () => expect(scoreFeatures(f({ text: 'cookie '.repeat(1500), fixedLike: false, pageTextRatio: 0.9 })).score).toBeLessThan(0));

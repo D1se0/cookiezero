@@ -53,7 +53,11 @@ if (!w.__cookiezeroMain) {
     if (e.source !== window || e.data?.ch !== CHANNEL || e.data.dir !== 'to-main') return;
     const { type, id } = e.data;
     const reply = (data: object) => window.postMessage({ ch: CHANNEL, dir: 'to-iso', id, type: type + ':result', ...data }, window.location.origin === 'null' ? '*' : window.location.origin);
-    if (type === 'api-reject') reply({ result: await tryApiReject(w) });
+    if (type === 'api-reject') {
+      // Sólo se rechaza si el DOM ya mostró un banner (force) o el CMP TCF dice que su UI está visible: nunca pisar un consentimiento previo.
+      let go = !!e.data.force; if (!go) { const t = await tcfConsentState(w); go = t.event === 'cmpuishown'; }
+      reply({ result: go ? await tryApiReject(w) : null, gated: !go });
+    }
     else if (type === 'closed-shadow') reply({ acted: await closedShadow() });
     else if (type === 'tcf-state') reply({ state: await tcfConsentState(w) });
     else if (type === 'neutralize') { neutralize = !!e.data.on; reply({ ok: true }); }

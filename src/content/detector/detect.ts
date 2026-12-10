@@ -5,7 +5,7 @@ export function isVisible(el: Element): boolean {
   const r = (el as HTMLElement).getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return false;
   const cs = getComputedStyle(el);
-  return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity || '1') > 0.02;
+  return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity || '1') > 0.002;
 }
 
 export function extractFeatures(el: Element): Features {

@@ -9,6 +9,10 @@ describe('resolutor de botones', () => {
   it('"Accept and continue" prohibido', () => expect(isForbidden(box('<button>Accept and continue</button>').firstElementChild!)).toBe(true));
   it('detecta por clase reject', () => expect(scoreButtons(box('<button class="cky-btn-reject">✕</button>'))[0]?.kind).toBe('reject'));
   it('clase accept sin texto no se pulsa', () => expect(scoreButtons(box('<button class="btn-accept-all">OK</button>'))).toEqual([]));
+  it('clase Tailwind cursor-not-allowed NO convierte el botón en "aceptar"', () => expect(scoreButtons(box('<button class="secondary-button disabled:cursor-not-allowed">Preferences</button>'))[0]?.kind).toBe('settings'));
+  it('acceptAll en camelCase sí es aceptar', () => expect(isForbidden(box('<button class="btn acceptAll">Continuar</button>').firstElementChild!)).toBe(true));
+  it('rechazo con raíz: "Odrzucam i chcę dowiedzieć się więcej"', () => expect(scoreButtons(box('<button>Odrzucam i chcę dowiedzieć się więcej</button>'))[0]?.kind).toBe('reject'));
+  it('rechazo mezclado con suscripción NO se pulsa', () => expect(scoreButtons(box('<button>Rechazar y suscribirse</button><button>Reject and pay</button>'))).toEqual([]));
   it('configurar y guardar', () => { const r = scoreButtons(box('<button>Configurar</button><button>Guardar y salir</button>')); expect(r.map((x) => x.kind).sort()).toEqual(['save', 'settings']); });
   it('atraviesa shadow DOM abierto', () => { const b = box('<div id="h"></div>'); b.querySelector('#h')!.attachShadow({ mode: 'open' }).innerHTML = '<button>Alle ablehnen</button>'; expect(scoreButtons(b)[0].kind).toBe('reject'); });
   it('uncheckAll desmarca todo salvo disabled', () => { const b = box('<input type="checkbox" checked><input type="checkbox" checked disabled><input type="checkbox">'); expect(uncheckAll(b)).toBe(1); const i = b.querySelectorAll('input'); expect(i[0].checked).toBe(false); expect(i[1].checked).toBe(true); });

@@ -9,7 +9,7 @@ import { KNOWN_BANNER_SELECTORS } from '../rules/selectors';
     if (!s.enabled || s.disabledSites.includes(host)) return;
     const manual = s.manualRules[host] ?? [];
     const css = [...KNOWN_BANNER_SELECTORS, ...manual].map((x) => `${x}`).join(',\n') +
-      ' { clip-path: inset(100%) !important; pointer-events: none !important; }\n' +
+      ' { opacity: 0.004 !important; pointer-events: none !important; }\n' +
       'html.cz-unlock, html.cz-unlock body { overflow: auto !important; }';
     const st = document.createElement('style'); st.id = 'cookiezero-early'; st.textContent = css;
     (document.head || document.documentElement).appendChild(st);

@@ -1,4 +1,4 @@
-import { REJECT, FORBIDDEN, SETTINGS, SAVE, norm, REJECT_ATTR_HINT, ACCEPT_ATTR_HINT } from '../../rules/dictionaries';
+import { REJECT, REJECT_STEMS, PAY_WORDS, ALL_WORD, ROW_REJECT, FORBIDDEN, SETTINGS, SAVE, norm, REJECT_ATTR_HINT, ACCEPT_ATTR_HINT } from '../../rules/dictionaries';
 import { isVisible } from '../detector/detect';
 
 const CLICKABLE = 'button, a, [role=button], input[type=button], input[type=submit], [onclick], label, span[tabindex], div[tabindex]';
@@ -29,6 +29,7 @@ export function scoreButtons(container: ParentNode): Scored[] {
     let kind: Scored['kind'] | null = null; let score = 0;
     if (REJECT_N.has(t)) { kind = 'reject'; score = 10; }
     else if ([...REJECT_N].some((p) => p.length > 8 && t.startsWith(p))) { kind = 'reject'; score = 7; }
+    else if (t.length <= 60 && REJECT_STEMS.some((p) => t.startsWith(p)) && !PAY_WORDS.test(t) && !/accept|aceptar|akzept|accett/.test(t.replace(/sin aceptar|without accepting|ohne zustimmung/, ''))) { kind = 'reject'; score = 6; }
     else if (REJECT_ATTR_HINT.test(attrs) && /^(button|a|input)$/i.test(el.tagName)) { kind = 'reject'; score = 6; }
     else if (SAVE_N.has(t)) { kind = 'save'; score = 8; }
     else if (SETTINGS_N.has(t)) { kind = 'settings'; score = 5; }
@@ -40,6 +41,11 @@ export function scoreButtons(container: ParentNode): Scored[] {
   return out.sort((a, b) => b.score - a.score);
 }
 
+/** Sólo depuración: etiquetas de todo lo clicable visible en el contenedor. */
+export function listLabels(container: ParentNode): string[] {
+  const out: string[] = []; for (const el of deepQueryAll(container, CLICKABLE)) { if (!isVisible(el)) continue; const t = labelOf(el); if (t && t.length < 50) out.push(t); } return [...new Set(out)].slice(0, 40);
+}
+
 /** Clic realista por si la web ignora element.click(). */
 export function realClick(el: HTMLElement): void {
   const r = el.getBoundingClientRect(); const o = { bubbles: true, cancelable: true, composed: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0 };
@@ -47,6 +53,20 @@ export function realClick(el: HTMLElement): void {
   for (const t of ['pointerover', 'pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
     el.dispatchEvent(t.startsWith('pointer') ? new PointerEvent(t, { ...o, pointerType: 'mouse', isPrimary: true }) : new MouseEvent(t, o));
   }
+}
+
+const ROW_N = new Set(ROW_REJECT.map(norm));
+/** Un "reject" suelto de una fila/propósito (no es un rechazo global). */
+export const isRowReject = (el: Element) => ROW_N.has(labelOf(el));
+export const isAllLabel = (el: Element) => ALL_WORD.test(labelOf(el));
+/** Controles segmentados "Aceptar | Rechazar" por propósito: pulsa sólo los de rechazo (corto, exacto). */
+export function clickRowRejects(container: ParentNode): number {
+  let n = 0; const rows = new Set(ROW_REJECT.map(norm));
+  for (const el of deepQueryAll(container, 'button, [role=button], [role=radio], label')) {
+    if (!isVisible(el) || el.getAttribute('aria-pressed') === 'true' || el.getAttribute('aria-checked') === 'true') continue;
+    if (rows.has(labelOf(el)) && !isForbidden(el)) { realClick(el as HTMLElement); n++; }
+  }
+  return n;
 }
 
 /** Desmarca toggles no esenciales (incluye interés legítimo). Los obligatorios/disabled se respetan. */

@@ -3,7 +3,7 @@ export const measure = () => {
   const vw = innerWidth, vh = innerHeight;
   const COOKIE = /cookie|galleta|galetes|cookieak|evaste|consent|datenschutz|privacy|privacidad|vie priv|rgpd|gdpr/i;
   const deep = (root, fn) => { for (const el of root.querySelectorAll('*')) { fn(el); if (el.shadowRoot) deep(el.shadowRoot, fn); } };
-  const vis = (el) => { const c = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 20 && r.height > 20 && c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > 0.05 && c.clipPath === 'none' && r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw; };
+  const vis = (el) => { const c = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 20 && r.height > 20 && c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > 0.05 && +c.opacity > 0.05 && r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw; };
   const fixedAnc = (el) => { for (let p = el; p && p !== document.documentElement; p = p.parentElement) { const ps = getComputedStyle(p).position; if (ps === 'fixed' || ps === 'sticky') return p; } return null; };
   const cover = (el) => { const r = el.getBoundingClientRect(); return (Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0))) / (vw * vh); };
   let bannerAfter = false;

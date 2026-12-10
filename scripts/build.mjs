@@ -23,7 +23,7 @@ for (const t of targets) {
   await build({
     entryPoints: Object.fromEntries(Object.entries(entries).map(([k, v]) => [k, path.join(root, v)])),
     outdir: out, bundle: true, format: 'iife', target: 'es2022', minify: false,
-    define: { __BROWSER__: JSON.stringify(t) }, logLevel: 'warning',
+    define: { __BROWSER__: JSON.stringify(t), __DEBUG__: JSON.stringify(!!process.env.CZ_DEBUG) }, logLevel: 'warning',
   });
   // Chrome MV3 service worker module: iife también vale (no usa import).
   const manifest = { ...read('src/manifest.base.json'), ...read(`src/manifest.${t}.json`) };

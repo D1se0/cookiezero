@@ -1,7 +1,7 @@
 import { ext, CHANNEL, DEFAULT_SETTINGS, Settings, PageStatus, Strategy } from '../shared/api';
 import { findCandidates, Candidate } from './detector/detect';
-import { THRESHOLD_REMOVE } from './detector/score';
-import { scoreButtons, realClick, uncheckAll } from './resolvers/buttons';
+import { THRESHOLD_REMOVE, cookieHits } from './detector/score';
+import { scoreButtons, realClick, uncheckAll, listLabels, clickRowRejects, isAllLabel, isRowReject } from './resolvers/buttons';
 import { unlock, removeBackdrops } from './unlocker';
 import { startGuardian } from './guardian';
 
@@ -16,58 +16,101 @@ function callMain<T = any>(type: string, extra: object = {}, timeout = 3000): Pr
   });
 }
 const status: PageStatus = { method: 'none', url: location.href };
-const report = (s: Partial<PageStatus>) => { Object.assign(status, s); try { ext.runtime.sendMessage({ type: 'status', status }); } catch { /* */ } };
+const report = (s: Partial<PageStatus>) => { Object.assign(status, s); try { document.documentElement.setAttribute('data-cookiezero', status.method + (status.cmp ? ':' + status.cmp : '')); } catch { /* */ } try { ext.runtime.sendMessage({ type: 'status', status }); } catch { /* */ } };
 const hideNode = (el: Element) => { (el as HTMLElement).style.setProperty('display', 'none', 'important'); el.setAttribute('data-cz-hidden', ''); };
 
 async function resolveCandidate(c: Candidate): Promise<Strategy> {
-  // Capa 2: botón de rechazo directo
+  // Capa 2: rechazo directo (global). Un "reject" suelto de fila NO cuenta: es parte de un panel de preferencias.
   let btns = scoreButtons(c.el);
-  const rej = btns.find((b) => b.kind === 'reject');
+  const rej = btns.find((b) => b.kind === 'reject' && !isRowReject(b.el));
   if (rej) { realClick(rej.el); await sleep(500); if (!c.el.isConnected || !isShown(c.el)) return 'button'; }
-  // Flujo de dos pasos
+  // Modo panel (2ª capa): desmarcar todo + rechazar cada fila + guardar/aplicar
+  btns = scoreButtons(c.el);
+  const rows = btns.filter((b) => b.kind === 'reject' && isRowReject(b.el)); const saveBtn = btns.find((b) => b.kind === 'save');
+  if ((rows.length || saveBtn) && (panelTries.get(c.el) ?? 0) < 2) {
+    panelTries.set(c.el, (panelTries.get(c.el) ?? 0) + 1);
+    uncheckAll(c.el); clickRowRejects(c.el); await sleep(300);
+    const fin = scoreButtons(c.el).find((b) => b.kind === 'save') ?? scoreButtons(c.el).find((b) => b.kind === 'reject' && isAllLabel(b.el));
+    dbg('panel', `rows=${rows.length}`, fin ? fin.el.textContent?.trim().slice(0, 30) : 'sin-guardar');
+    if (fin) { realClick(fin.el); await sleep(600); if (!c.el.isConnected || !isShown(c.el)) return 'button'; }
+  }
+  // Flujo de dos pasos: ajustes -> desmarcar todo (+ rechazos por fila) -> "rechazar todo" o "guardar/aplicar". Máx. 2 intentos por banner.
   btns = scoreButtons(c.el); const set = btns.find((b) => b.kind === 'settings');
-  if (set) {
-    realClick(set.el); await sleep(600);
-    const scope = (c.el.isConnected ? document : document) as ParentNode;
-    uncheckAll(scope); await sleep(150);
-    const again = scoreButtons(scope); const r2 = again.find((b) => b.kind === 'reject') ?? again.find((b) => b.kind === 'save');
-    if (r2) { realClick(r2.el); await sleep(600); if (!c.el.isConnected || !isShown(c.el)) return 'button'; }
+  if (set && (settingsTries.get(c.el) ?? 0) < 2) {
+    settingsTries.set(c.el, (settingsTries.get(c.el) ?? 0) + 1);
+    realClick(set.el); await sleep(700);
+    const scope: ParentNode = document;
+    // La segunda capa puede tardar en pintarse: sondeo hasta 3 s a que exista un botón final.
+    let pick: ReturnType<typeof scoreButtons>[number] | undefined;
+    for (let i = 0; i < 12 && !pick; i++) {
+      uncheckAll(scope); clickRowRejects(scope); await sleep(250);
+      const again = scoreButtons(scope);
+      pick = again.find((b) => b.kind === 'reject' && isAllLabel(b.el)) ?? again.find((b) => b.kind === 'save');
+      if (i === 11 || i === 3) dbg('final-scan', i, JSON.stringify(again.map((b) => b.kind + ':' + (b.el.textContent || '').trim().slice(0, 20))), JSON.stringify(listLabels(scope).slice(0, 40)));
+    }
+    dbg('settings-flow', pick ? `${pick.kind}:${pick.el.textContent?.trim().slice(0, 30)}` : 'sin-boton-final');
+    if (pick) { realClick(pick.el); await sleep(700); if (!c.el.isConnected || !isShown(c.el)) return 'button'; }
   }
   return 'none';
 }
 const isShown = (el: Element) => { const r = (el as HTMLElement).getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 2 && r.height > 2 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
 
+declare const __DEBUG__: boolean;
+const dbg = (...a: unknown[]) => { if (__DEBUG__) console.log('[cz]', Math.round(performance.now()), location.hostname, ...a); };
+const firstSeen = new WeakMap<Element, number>();
+const settingsTries = new WeakMap<Element, number>();
+const panelTries = new WeakMap<Element, number>();
+/** En un iframe de CMP no hay elementos `fixed`: el propio cuerpo es el banner. */
+function allCandidates(): Candidate[] {
+  const c = findCandidates(); if (c.length || window === window.top) return c;
+  const b = document.body; const t = (b?.innerText || '').slice(0, 3000); if (__DEBUG__ && window !== window.top && (((window as any).__czf = ((window as any).__czf || 0) + 1) % 7) === 1) { dbg('frame-probe', t.length, cookieHits(t), b ? scoreButtons(b).length : -1, JSON.stringify(b ? listLabels(b) : [])); }
+  if (b && cookieHits(t) >= 2 && scoreButtons(b).length) return [{ el: b, score: { score: 99, reasons: ['frame-body'], cookieHits: 0 } }];
+  return c;
+}
+const GRACE_IFRAME = 6000, GRACE_PLAIN = 1500;
+/** Aplica la heurística (eliminar/ocultar) sólo a candidatos que superaron su gracia. Devuelve true si actuó. */
+function heuristicPass(aggressive: boolean, immediate = false): boolean {
+  let acted = false;
+  for (const c of allCandidates()) {
+    if (c.score.reasons.includes('frame-body')) continue;
+    if (!firstSeen.has(c.el)) firstSeen.set(c.el, performance.now());
+    // El guardián (página ya resuelta) actúa sin gracia salvo en contenedores con iframe de CMP.
+    if (performance.now() - firstSeen.get(c.el)! < (c.el.querySelector('iframe') ? GRACE_IFRAME : immediate ? 0 : GRACE_PLAIN)) continue;
+    dbg('HEURISTIC', c.el.tagName + '#' + c.el.id, c.score.reasons.join(','));
+    callMain('neutralize', { on: true });
+    if (c.score.score >= THRESHOLD_REMOVE && !aggressive) c.el.remove(); else hideNode(c.el);
+    report({ method: 'heuristic', detail: `Banner ${c.score.score >= THRESHOLD_REMOVE ? 'eliminado' : 'ocultado'} por heurística (${c.score.reasons.join(',')})` }); acted = true;
+  }
+  return acted;
+}
+
 async function run(s: Settings, aggressive = false) {
-  const t0 = performance.now(); let resolved = false;
-  const deadline = t0 + (aggressive ? 4000 : 8000);
-  let closedTries = 0;
+  dbg('run start', window === window.top ? 'top' : 'frame', location.href.slice(0, 60)); const t0 = performance.now(); let resolved = false; let closedTries = 0, apiTries = 0, iter = 0;
+  const deadline = t0 + (aggressive ? 5000 : 12000);
   while (performance.now() < deadline) {
+    iter++;
     if (closedTries < 3 && document.querySelector('[data-cz-closed-shadow]')) {
       closedTries++; const r: any = await callMain('closed-shadow');
       if (r?.acted) { report({ method: r.acted === 'button' ? 'button' : 'heuristic', detail: `Shadow DOM cerrado: ${r.acted === 'button' ? 'rechazado' : 'eliminado'}` }); resolved = true; await sleep(300); }
     }
-    const cands = findCandidates();
+    const cands = allCandidates();
+    // Capa 1: API (también sin candidato, si el CMP TCF dice que su UI está visible)
+    if ((cands.length || iter % 2 === 0) && apiTries < 8 && window === window.top) {
+      apiTries++; const api: any = await callMain('api-reject', { force: cands.length > 0 }); dbg('api', JSON.stringify(api?.result), 'gated', api?.gated);
+      if (api?.result?.ok) { await sleep(500); if (!allCandidates().length) { report({ cmp: api.result.cmp, method: 'api', detail: `${api.result.cmp} — rechazado vía API` }); resolved = true; break; } }
+    }
     if (cands.length) {
-      // Capa 1: API (en MAIN)
-      const api: any = await callMain('api-reject');
-      if (api?.result?.ok) { await sleep(300); if (!findCandidates().length) { report({ cmp: api.result.cmp, method: 'api', detail: `${api.result.cmp} — rechazado vía API` }); resolved = true; break; } }
-      for (const c of cands) {
-        const m = await resolveCandidate(c);
-        if (m === 'button') { report({ method: 'button', detail: 'Rechazado pulsando botón' }); resolved = true; }
-      }
-      if (resolved && !findCandidates().length) break;
-      // Capa 3: heurística (sólo si hay muro sin rechazo posible)
-      await callMain('neutralize', { on: true });
-      for (const c of findCandidates()) {
-        if (c.score.score >= THRESHOLD_REMOVE && !aggressive) { c.el.remove(); } else hideNode(c.el);
-        report({ method: 'heuristic', detail: `Banner ${c.score.score >= THRESHOLD_REMOVE ? 'eliminado' : 'ocultado'} por heurística (${c.score.reasons.join(',')})` });
-        resolved = true;
-      }
-      break;
+      dbg('cands', cands.map((c) => `${c.el.tagName}#${c.el.id}:${c.score.score}`).join(' '));
+      for (const c of cands) { if (!firstSeen.has(c.el)) firstSeen.set(c.el, performance.now()); const m = await resolveCandidate(c); dbg('button', m, m === 'none' ? JSON.stringify(listLabels(c.el)) : ''); if (m === 'button') { report({ method: 'button', detail: 'Rechazado pulsando botón' }); resolved = true; } }
+      const left = allCandidates();
+      if (resolved && !left.length) break;
+      // Capa 3: heurística, sólo tras un periodo de gracia (un iframe de CMP puede estar a punto de rechazar)
+      if (heuristicPass(aggressive)) resolved = true;
+      if (resolved && !allCandidates().length) break;
     }
     await sleep(400);
   }
-  if (resolved) { const u = unlock(); removeBackdrops(); if (u.truncated) report({ unavailable: true }); startGuardian(() => { const c = findCandidates(); c.forEach((x) => hideNode(x.el)); }); try { ext.runtime.sendMessage({ type: 'count' }); } catch { /* */ } }
+  if (resolved) { const u = unlock(); removeBackdrops(); if (u.truncated) report({ unavailable: true }); startGuardian(() => { heuristicPass(false, true); }); try { ext.runtime.sendMessage({ type: 'count' }); } catch { /* */ } }
   else report({ method: 'none', detail: 'Nada detectado' });
 }
 

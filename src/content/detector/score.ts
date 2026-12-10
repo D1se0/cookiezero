@@ -21,6 +21,7 @@ export function scoreFeatures(f: Features): Score {
   const hits = cookieHits(f.text);
   // Vetos duros: nunca tocar contenido principal ni elementos con mucho texto.
   if (f.isMainLike || ['main', 'article', 'body', 'html'].includes(f.tag)) return { score: -99, reasons, cookieHits: hits, veto: 'main-like' };
+  if (['header', 'nav', 'footer'].includes(f.tag)) return { score: -99, reasons, cookieHits: hits, veto: 'structural-tag' };
   if (f.textLen > 6000 || (f.pageTextRatio > 0.6 && f.textLen > 1500)) return { score: -99, reasons, cookieHits: hits, veto: 'too-much-text' };
   const t = norm(f.text);
   const notCookie = NOT_COOKIE_HINTS.filter((h) => t.includes(norm(h))).length;
