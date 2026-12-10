@@ -1,6 +1,6 @@
 // Todo el contenido vive aquí: para actualizar la web con cada mejora, edita este archivo.
 export const VERSION = '0.2.0';
-export const REPO = ''; // p. ej. 'https://github.com/usuario/cookiezero'
+export const REPO = 'https://github.com/D1se0/cookiezero';
 
 export const STATS = [
   { n: 62, label: 'fixtures que pasan', sub: 'en Chromium y en Firefox' },

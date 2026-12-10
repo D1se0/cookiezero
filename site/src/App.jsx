@@ -46,7 +46,7 @@ function Hero() {
       <p className="folio">EXPEDIENTE Nº {VERSION.replace(/\./g, '')} · VERSIÓN {VERSION} · GRATIS Y SIN LÍMITES</p>
       <h1 className="mega"><span className="w w1">Di</span><span className="w w2">NO</span><span className="w w3">sin<br />leer.</span></h1>
       <p className="lead">CookieZero es la extensión que <em>rechaza</em> los avisos de cookies por ti. Nunca acepta. Si la web no deja rechazar, oculta el muro y te devuelve la página. En Chrome y Firefox, 100 % en tu navegador.</p>
-      <div className="cta nostamp"><a className="btn solid" href="#guia">Instalar ahora</a><a className="btn" href="#demo">Verla trabajar ↓</a></div>
+      <div className="cta nostamp"><a className="btn solid" href="#guia">Instalar ahora</a><a className="btn" href={REPO + '/releases/latest'}>Descargar ZIP</a><a className="btn" href="#demo">Verla trabajar ↓</a></div>
       <p className="hint">Prueba: haz clic en los avisos que flotan. O en cualquier parte.</p>
     </div></header>);
 }
@@ -156,7 +156,7 @@ function Guide() {
   return (<Section id="guia" num="05" kicker="Cómo se usa" title="Instalar en dos minutos y olvidarte">
     <div className="tabs nostamp"><button className={br === 'chrome' ? 'on' : ''} onClick={() => setBr('chrome')}>Chrome / Chromium</button><button className={br === 'firefox' ? 'on' : ''} onClick={() => setBr('firefox')}>Firefox</button></div>
     <ol key={br} className="inst">{steps[br].map((s, k) => (<li key={k} style={{ '--i': k }}><b>{k + 1}</b><div><h4>{s[0]}</h4><p>{s[1]}</p></div></li>))}</ol>
-    <p className="note">Aún no está publicada en las tiendas: por ahora se carga desde el código fuente. Está en la hoja de ruta.</p>
+    <p className="note">Aún no está publicada en las tiendas. Descarga el ZIP desde <a href={REPO + '/releases/latest'}>la última release</a> y cárgalo como indican los pasos. Está en la hoja de ruta.</p>
     <h3 className="sub">El popup, punto por punto</h3><p className="intro">Pasa el ratón por los números.</p><PopupGuide /></Section>);
 }
 
@@ -189,7 +189,7 @@ function Faq() {
 
 function Footer() {
   return (<footer className="foot"><div className="wrap"><div className="fbig"><Logo size={56} /><h2>No aceptes. <span>Rechaza.</span></h2></div>
-    <p>CookieZero v{VERSION} · gratis, sin límites, sin telemetría. {REPO && <a href={REPO}>Código fuente</a>}</p><p className="dim">Esta web no usa cookies. Ni siquiera tiene aviso.</p></div></footer>);
+    <p>CookieZero v{VERSION} · gratis, sin límites, sin telemetría. <a href={REPO}>Código fuente</a> · <a href={REPO + '/releases'}>Descargas</a></p><p className="dim">Esta web no usa cookies. Ni siquiera tiene aviso.</p></div></footer>);
 }
 
 export default function App() {
