@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CookieZero",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Elimina avisos y muros de cookies rechazando siempre; nunca acepta. Todo en local, sin telemetr\u00eda.",
   "permissions": [
     "storage",

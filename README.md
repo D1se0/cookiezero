@@ -1,6 +1,12 @@
 # CookieZero
 
+![Popup](docs/screenshots/popup-rechazado.png) ![Muro oculto](docs/screenshots/popup-muro.png) ![Modo oscuro](docs/screenshots/popup-oscuro.png)
+
+
 Extensión (Manifest V3) para **Chrome/Chromium y Firefox** que elimina avisos y muros de cookies **rechazando siempre; nunca acepta**. Todo en local, sin telemetría ni peticiones a terceros.
+
+## Descargas
+Los ZIP de Chrome y Firefox están en la sección *Releases* del repositorio. La web de documentación está en `site/` (React + Vite) y se publica con GitHub Pages.
 
 ## Instalación
 ```bash
