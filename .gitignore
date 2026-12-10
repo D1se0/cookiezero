@@ -6,3 +6,6 @@ reports/data
 *.xpi
 .profiles
 .scratch
+
+site/node_modules/
+site/dist/

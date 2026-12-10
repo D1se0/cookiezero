@@ -15,7 +15,8 @@
     "test:fixtures": "node tests/e2e-chromium/run-fixtures.mjs",
     "test:sites": "node tests/e2e-chromium/run-sites.mjs",
     "test:firefox": "node tests/e2e-firefox/run.mjs",
-    "test:popup": "node tests/e2e-chromium/popup.mjs"
+    "test:popup": "node tests/e2e-chromium/popup.mjs",
+    "test:site": "cd site && npm run build && npm test"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.10",
