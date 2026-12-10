@@ -1,3 +1,10 @@
-<!doctype html><html><head><meta charset="utf-8"><title>CookieZero</title></head><body style="font:15px system-ui;max-width:520px;margin:40px auto">
-<h1>Bienvenido a CookieZero</h1><p>Para funcionar necesita acceso a todas las webs. Todo se procesa en local, sin telemetría. Nunca acepta cookies por ti.</p>
-<button id="grant">Conceder acceso a todas las webs</button><p id="msg"></p><script src="welcome.js"></script></body></html>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CookieZero</title><link rel="stylesheet" href="welcome.css"></head>
+<body><div class="bg"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+<main class="wrap">
+  <svg class="logo" viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient><mask id="lm"><rect width="128" height="128" fill="#fff"/><circle cx="90" cy="44" r="11" fill="#000"/></mask></defs><path d="M64 6 L114 25 V60 C114 91 93 114 64 124 C35 114 14 91 14 60 V25 Z" fill="url(#lg)"/><g mask="url(#lm)"><circle cx="63" cy="68" r="31" fill="#fff"/></g><circle cx="52" cy="62" r="4.6" fill="#0ea5e9"/><circle cx="72" cy="80" r="4.6" fill="#0ea5e9"/><circle cx="56" cy="82" r="3.6" fill="#0ea5e9"/><circle cx="74" cy="60" r="3.2" fill="#0ea5e9"/></svg>
+  <h1 id="h">CookieZero</h1><p class="lead" id="lead"></p>
+  <section class="card" id="perm" hidden><div><b id="pt"></b><p id="pd"></p></div><button id="grant" class="btn"></button></section>
+  <section class="card ready" id="ready" hidden><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" fill="none" stroke-width="3" opacity=".25"/><path d="M15 27l8 8 15-17" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b id="rt"></b><p id="rd"></p></div></section>
+  <ol class="steps"><li><i>1</i><div><b id="s1"></b><p id="s1d"></p></div></li><li><i>2</i><div><b id="s2"></b><p id="s2d"></p></div></li><li><i>3</i><div><b id="s3"></b><p id="s3d"></p></div></li></ol>
+  <p class="fine" id="fine"></p>
+</main><script src="welcome.js"></script></body></html>

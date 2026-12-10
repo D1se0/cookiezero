@@ -16,7 +16,10 @@ function callMain<T = any>(type: string, extra: object = {}, timeout = 3000): Pr
   });
 }
 const status: PageStatus = { method: 'none', url: location.href };
-const report = (s: Partial<PageStatus>) => { Object.assign(status, s); if (window !== window.top && status.method !== 'none') { try { window.parent.postMessage({ ch: CHANNEL, dir: 'frame-up', method: status.method, cmp: status.cmp, detail: status.detail }, '*'); } catch { /* */ } } try { document.documentElement.setAttribute('data-cookiezero', status.method + (status.cmp ? ':' + status.cmp : '')); } catch { /* */ } try { ext.runtime.sendMessage({ type: 'status', status }); } catch { /* */ } };
+const report = (s: Partial<PageStatus>) => { Object.assign(status, s); if (window !== window.top && status.method !== 'none') { try { window.parent.postMessage({ ch: CHANNEL, dir: 'frame-up', method: status.method, cmp: status.cmp, detail: status.detail }, '*'); } catch { /* */ } } try { document.documentElement.setAttribute('data-cookiezero', status.method + (status.cmp ? ':' + status.cmp : '')); } catch { /* */ } if (window === window.top) { try { ext.runtime.sendMessage({ type: 'status', status }); } catch { /* */ } if (['api', 'button', 'heuristic'].includes(status.method)) countSoon(); } };
+// Estadística: una sola vez por página (sólo el documento superior), con el método final tras un breve margen.
+let counted = false; const countSoon = () => { if (counted) return; counted = true; setTimeout(() => { try { ext.runtime.sendMessage({ type: 'count', method: status.method, cmp: status.cmp }); } catch { /* */ } }, 2500); };
+let cfg: Settings = DEFAULT_SETTINGS;
 // Un iframe de CMP (p. ej. Sourcepoint) se destruye al resolver: avisa al documento superior para que el estado/popup sea correcto.
 window.addEventListener('message', (e) => {
   const d0 = e.data;
@@ -100,6 +103,7 @@ function wrapperOf(el: Element): Element {
 }
 /** Aplica la heurística (eliminar/ocultar) sólo a candidatos que superaron su gracia. Devuelve true si actuó. */
 function heuristicPass(aggressive: boolean, immediate = false): boolean {
+  if (!cfg.hideWalls && !aggressive) return false; // el usuario prefiere no ocultar muros sin opción de rechazo
   let acted = false;
   for (const c of allCandidates()) {
     if (c.score.reasons.includes('frame-body')) continue;
@@ -144,14 +148,14 @@ async function run(s: Settings, aggressive = false) {
     }
     await sleep(400);
   }
-  if (resolved) { const u = unlock(); removeBackdrops(); if (u.truncated) report({ unavailable: true }); startGuardian(() => { heuristicPass(false, true); }); try { ext.runtime.sendMessage({ type: 'count' }); } catch { /* */ } }
+  if (resolved) { const u = unlock(); removeBackdrops(); if (u.truncated) report({ unavailable: true }); startGuardian(() => { heuristicPass(false, true); }); }
   else report({ method: 'none', detail: 'Nada detectado' });
 }
 
 (async () => {
  
   const s: Settings = { ...DEFAULT_SETTINGS, ...((await ext.storage.local.get('settings')).settings ?? {}) };
-  if (!s.enabled || s.disabledSites.includes(location.hostname)) return;
+  cfg = s; if (!s.enabled || s.disabledSites.includes(location.hostname)) return;
   const aggressive = s.aggressiveSites.includes(location.hostname);
   if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
   await run(s, aggressive);

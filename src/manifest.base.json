@@ -2,32 +2,65 @@
   "manifest_version": 3,
   "name": "CookieZero",
   "version": "0.1.0",
-  "description": "Elimina avisos y muros de cookies rechazando siempre; nunca acepta. Todo en local, sin telemetría.",
-  "permissions": ["storage", "scripting", "tabs"],
-  "host_permissions": ["<all_urls>"],
-  "action": { "default_title": "CookieZero", "default_popup": "popup/popup.html" },
+  "description": "Elimina avisos y muros de cookies rechazando siempre; nunca acepta. Todo en local, sin telemetr\u00eda.",
+  "permissions": [
+    "storage",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "action": {
+    "default_title": "CookieZero",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/on-16.png",
+      "32": "icons/on-32.png",
+      "48": "icons/on-48.png",
+      "128": "icons/on-128.png"
+    }
+  },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content/early.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/early.js"
+      ],
       "run_at": "document_start",
       "all_frames": true,
       "match_about_blank": true
     },
     {
-      "matches": ["<all_urls>"],
-      "js": ["content/main-world.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/main-world.js"
+      ],
       "run_at": "document_start",
       "all_frames": true,
       "match_about_blank": true,
       "world": "MAIN"
     },
     {
-      "matches": ["<all_urls>"],
-      "js": ["content/index.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/index.js"
+      ],
       "run_at": "document_idle",
       "all_frames": true,
       "match_about_blank": true
     }
-  ]
+  ],
+  "icons": {
+    "16": "icons/on-16.png",
+    "32": "icons/on-32.png",
+    "48": "icons/on-48.png",
+    "128": "icons/on-128.png"
+  }
 }

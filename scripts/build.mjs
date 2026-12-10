@@ -29,7 +29,8 @@ for (const t of targets) {
   const manifest = { ...read('src/manifest.base.json'), ...read(`src/manifest.${t}.json`) };
   if (t === 'chrome') delete manifest.background.type;
   fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(manifest, null, 2));
-  for (const f of ['popup/popup.html', 'popup/popup.css', 'popup/welcome.html']) {
+  fs.cpSync(path.join(root, 'src/icons'), path.join(out, 'icons'), { recursive: true });
+  for (const f of ['popup/popup.html', 'popup/popup.css', 'popup/welcome.html', 'popup/welcome.css']) {
     const src = path.join(root, 'src', f);
     if (fs.existsSync(src)) {
       const dst = f === 'popup/welcome.html' ? path.join(out, 'welcome/welcome.html') : path.join(out, f);

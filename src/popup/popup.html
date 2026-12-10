@@ -1,6 +1,53 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="popup.css"></head><body>
-<h1>CookieZero</h1><div id="status" class="status">…</div>
-<label class="row"><input type="checkbox" id="global"> Activada globalmente</label>
-<label class="row"><input type="checkbox" id="site"> Activada en <b id="host"></b></label>
-<button id="fix">Esta página sigue bloqueada</button><button id="pick" hidden>Seleccionar elemento manualmente</button>
-<div class="count">Banners resueltos: <b id="count">0</b></div><script src="popup.js"></script></body></html>
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CookieZero</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+<div class="bg"><i class="blob b1"></i><i class="blob b2"></i></div>
+<main id="app" class="app" data-state="idle">
+  <header class="head">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient><mask id="lm"><rect width="128" height="128" fill="#fff"/><circle cx="90" cy="44" r="11" fill="#000"/></mask></defs><path d="M64 6 L114 25 V60 C114 91 93 114 64 124 C35 114 14 91 14 60 V25 Z" fill="url(#lg)"/><g mask="url(#lm)"><circle cx="63" cy="68" r="31" fill="#fff"/></g><circle cx="52" cy="62" r="4.6" fill="#0ea5e9"/><circle cx="72" cy="80" r="4.6" fill="#0ea5e9"/><circle cx="56" cy="82" r="3.6" fill="#0ea5e9"/><circle cx="74" cy="60" r="3.2" fill="#0ea5e9"/></svg>
+      <div><h1>CookieZero</h1><p id="tagline" class="tag"></p></div>
+    </div>
+    <label class="switch big" title=""><input type="checkbox" id="global" aria-label="Activar CookieZero"><span class="track"><span class="thumb"></span></span></label>
+  </header>
+
+  <section class="card hero" id="hero" aria-live="polite">
+    <div class="orb"><i class="ring r1"></i><i class="ring r2"></i>
+      <svg class="icon" viewBox="0 0 52 52" aria-hidden="true">
+        <circle class="disc" cx="26" cy="26" r="23" fill="none" stroke-width="3"/>
+        <path class="i-ok" d="M15 27l8 8 15-17" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="i-hide" d="M13 26c4-7 9-10 13-10s9 3 13 10c-4 7-9 10-13 10s-9-3-13-10z M26 21.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9z" fill="none" stroke-width="3" stroke-linejoin="round"/>
+        <path class="i-off" d="M19 17v18 M33 17v18" fill="none" stroke-width="4.5" stroke-linecap="round"/>
+        <path class="i-idle" d="M26 14v13 M26 35.5v.5" fill="none" stroke-width="4.5" stroke-linecap="round"/>
+      </svg></div>
+    <div class="htext"><h2 id="title"></h2><p id="detail"></p><span id="chip" class="chip"></span></div>
+  </section>
+
+  <section class="card site">
+    <div class="srow"><div class="shost"><span class="dot"></span><b id="host">—</b><small id="memo"></small></div>
+      <label class="switch"><input type="checkbox" id="site" aria-label="Activo en este sitio"><span class="track"><span class="thumb"></span></span></label></div>
+  </section>
+
+  <section class="stats" aria-label="Estadísticas">
+    <div class="stat"><b id="s-total">0</b><span id="l-total"></span></div>
+    <div class="stat"><b id="s-real">0</b><span id="l-real"></span></div>
+    <div class="stat"><b id="s-hid">0</b><span id="l-hid"></span></div>
+  </section>
+
+  <section class="actions">
+    <button id="fix" class="btn primary"><svg viewBox="0 0 24 24"><path d="M12 4v4m0 8v4M4 12h4m8 0h4M6.3 6.3l2.8 2.8m5.8 5.8l2.8 2.8m0-11.4l-2.8 2.8m-5.8 5.8l-2.8 2.8" /></svg><span id="t-fix"></span></button>
+    <button id="pick" class="btn ghost"><svg viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></svg><span id="t-pick"></span></button>
+  </section>
+
+  <details class="more" id="more"><summary><span id="t-settings"></span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div class="mbody">
+      <div class="mrow"><div><b id="t-walls"></b><small id="t-walls-d"></small></div><label class="switch"><input type="checkbox" id="walls"><span class="track"><span class="thumb"></span></span></label></div>
+      <div class="mrow"><div><b id="t-reset"></b><small id="t-reset-d"></small></div><button id="reset" class="btn mini"></button></div>
+      <div class="mrow"><div><b id="t-sites"></b><small id="t-sites-d"></small></div><button id="clearsites" class="btn mini"></button></div>
+    </div></details>
+
+  <footer class="foot"><span id="t-foot"></span><span id="ver"></span></footer>
+  <div id="toast" class="toast" role="status"></div>
+</main>
+<script src="popup.js"></script>
+</body></html>
