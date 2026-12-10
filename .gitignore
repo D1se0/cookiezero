@@ -5,3 +5,4 @@ reports/data
 *.zip
 *.xpi
 .profiles
+.scratch

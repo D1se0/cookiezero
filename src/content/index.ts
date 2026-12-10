@@ -67,6 +67,7 @@ async function run(s: Settings, aggressive = false) {
 }
 
 (async () => {
+ 
   const s: Settings = { ...DEFAULT_SETTINGS, ...((await ext.storage.local.get('settings')).settings ?? {}) };
   if (!s.enabled || s.disabledSites.includes(location.hostname)) return;
   const aggressive = s.aggressiveSites.includes(location.hostname);

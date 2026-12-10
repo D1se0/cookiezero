@@ -1,6 +1,6 @@
 // Mundo MAIN, document_start. (1) intercepta attachShadow para Shadow DOM cerrado, (2) resuelve por API de CMP a petición,
 // (3) neutraliza listeners que bloquean scroll SOLO cuando el ISOLATED lo activa.
-import { CHANNEL } from '../shared/api';
+import { CHANNEL } from '../shared/channel';
 import { tryApiReject, tcfConsentState } from './resolvers/cmp-api';
 
 const w = window as any;
