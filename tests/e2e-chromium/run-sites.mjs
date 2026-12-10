@@ -2,11 +2,12 @@
 import { chromium } from 'playwright'; import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
 import { measure } from './metrics.mjs';
 const arg = (n, d) => { const a = process.argv.find((x) => x.startsWith(`--${n}=`)); return a ? a.split('=')[1] : (process.argv.includes(`--${n}`) ? true : d); };
+const only = arg('only', ''); const fast = !!arg('fast', false); const reuseBase = arg('reuse-base', '');
 const list = arg('list', 'sample30'); const conc = +arg('concurrency', 3); const resume = !!arg('resume', false); const limit = +arg('limit', 1e9);
 const WORK = process.env.CZ_WORK || '/mnt/datos/cookiezero-work'; const exe = process.env.CHROME || '/usr/bin/chromium';
 const ext = path.resolve('dist/chrome'); const outDir = path.join('reports/data/sites', list); fs.mkdirSync(outDir, { recursive: true });
 const shots = path.join(WORK, 'screenshots', list); fs.mkdirSync(shots, { recursive: true });
-const urls = fs.readFileSync(`test-sites/${list}.txt`, 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => { const [url, cat] = l.trim().split(/\s+/); return { url, cat, id: crypto.createHash('md5').update(url).digest('hex').slice(0, 10) }; }).slice(0, limit);
+const urls = fs.readFileSync(`test-sites/${list}.txt`, 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#')).map((l) => { const [url, cat] = l.trim().split(/\s+/); return { url, cat, id: crypto.createHash('md5').update(url).digest('hex').slice(0, 10) }; }).filter((u) => !only || only.split(',').some((o) => u.url.includes(o))).slice(0, limit);
 const queue = urls.filter((u) => !(resume && fs.existsSync(path.join(outDir, u.id + '.json'))));
 console.log(`${queue.length}/${urls.length} URLs por probar (concurrencia ${conc})`);
 const ANTIBOT = /captcha|are you a robot|access denied|just a moment|verify you are human|unusual traffic|checking your browser|attention required/i;
@@ -23,10 +24,10 @@ async function visit(url, withExt, id, tag) {
     const page = ctx.pages()[0] || await ctx.newPage(); page.on('pageerror', () => r.errors++);
     const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 }).catch((e) => { r.navError = String(e.message).split('\n')[0]; return null; });
     if (!resp) return r; r.status = resp.status();
-    await page.waitForTimeout(3000); const s3 = await page.evaluate(measure).catch(() => null);
-    await page.waitForTimeout(3000); const s6 = await page.evaluate(measure).catch(() => null);
+    await page.waitForTimeout(fast ? 2500 : 3000); const s3 = fast ? null : await page.evaluate(measure).catch(() => null);
+    await page.waitForTimeout(fast ? 3500 : 3000); const s6 = await page.evaluate(measure).catch(() => null);
     await page.screenshot({ path: path.join(shots, `${id}-${tag}.jpg`), type: 'jpeg', quality: 45 }).catch(() => {});
-    await page.mouse.wheel(0, 600); await page.waitForTimeout(4000); const s10 = await page.evaluate(measure).catch(() => null);
+    let s10; if (fast) s10 = s6; else { await page.mouse.wheel(0, 600); await page.waitForTimeout(4000); s10 = await page.evaluate(measure).catch(() => null); }
     r.s3 = s3; r.s6 = s6; r.s10 = s10; r.tcf = await page.evaluate(tcf).catch(() => null);
     r.textLen = await page.evaluate(() => document.body?.innerText.length ?? 0).catch(() => 0); r.title = (await page.title().catch(() => '')).slice(0, 80);
     r.antibot = ANTIBOT.test(r.title) || [403, 429].includes(r.status) && r.textLen < 600;
@@ -38,7 +39,9 @@ async function visit(url, withExt, id, tag) {
 }
 async function worker() {
   while (queue.length) {
-    const u = queue.shift(); let base = await visit(u.url, false, u.id, 'base'); if (base.navError || base.fatal) base = await visit(u.url, false, u.id, 'base'); // 1 reintento ante red
+    const u = queue.shift(); let cached = null;
+    if (reuseBase) { try { cached = JSON.parse(fs.readFileSync(path.join('reports/data/sites', reuseBase, u.id + '.json'), 'utf8')).base; } catch { /* sin caché */ } }
+    let base = cached || await visit(u.url, false, u.id, 'base'); if (base.navError || base.fatal) base = await visit(u.url, false, u.id, 'base'); // 1 reintento ante red
     let withx = null; if (!base.navError && !base.fatal) withx = await visit(u.url, true, u.id, 'ext');
     const rec = { ...u, base, ext: withx, ts: new Date().toISOString() };
     let verdict;

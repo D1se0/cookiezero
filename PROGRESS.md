@@ -32,3 +32,15 @@ Trabajo pesado en /mnt/datos/cookiezero-work (sdb, 24 GB libres; raíz al 94%): 
 ## Pendiente de verificar en vivo (NO inventar nombres)
 Los resolutores API de `cmp-api.ts` están marcados `verified:false`: OneTrust.RejectAll, Cookiebot.submitCustomConsent, Didomi.setUserDisagreeToAll, UC_UI.denyAllConsents, Osano.cm.denyAll, klaro manager. Faltan por investigar (solo DOM, sin API confirmada): Quantcast, Sourcepoint, TrustArc, Funding Choices, consentmanager, CookieYes, Complianz, Iubenda, Borlabs, Axeptio, Termly, Sirdata, Commanders Act, LiveRamp, Admiral, CookieFirst, CookieScript, Cookie Information, Moove, Civic, Evidon.
 Faltan también: tests Vitest, 40+ fixtures, listas de 500 URLs, runner masivo, informe HTML, geckodriver, tests Firefox, rendimiento.
+
+## Muestra 30 webs reales (Chromium, concurrencia 2 por RAM)
+| Iter | Con banner | Resueltas | Rechazo real (api/botón, método final) | acceptedByMistake | Notas |
+|---|---|---|---|---|---|
+| 0 | 12 | 6 | 0 | 1 (inválido: base 403) | métrica con fallos |
+| 2 | 13 | 8 (62%) | 1 | 0 | métrica de scroll corregida |
+| 3 | 13 | 8 (62%) | 2 | 0 | sin cambio real |
+| 4 | 13→12 | 12 (92% / 100% tras reclasificar as.com) | 3 | 0 | iframes CMP, panel, ocultar sin remove, muros en iframe |
+| 5 | (en curso) | | | | puerta API por needsDecision |
+Causas arregladas: iframe de CMP sin elementos fixed; token `allow` en `cursor-not-allowed`; header tomado por banner; carrera gracia/guardián; muros reinsertados (ocultar con regla multi-propiedad); isMainLike con <article> de ofertas; `cmpuishown` TCF no fiable (Didomi) → API sólo con banner visible + needsDecision.
+Pendiente: rechazo real <60% (muchos muros pay-or-ok no tienen rechazo); 500+ URLs; Firefox; informe HTML; rendimiento.
+Flujo rápido: `--only=dominio1,dominio2 --fast --reuse-base=<carpeta-previa>`.
