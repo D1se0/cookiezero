@@ -9,6 +9,10 @@ describe('detector: positivos', () => {
   it('muro a pantalla completa', () => expect(scoreFeatures(f({ coverage: 0.9, text: 'Acepta cookies y el tratamiento de datos o suscríbete (interés legítimo)' })).score).toBeGreaterThanOrEqual(THRESHOLD_REMOVE));
   it('id de CMP conocido basta con poco texto', () => expect(scoreFeatures(f({ idClass: 'onetrust-banner-sdk', text: 'Tu privacidad' })).score).toBeGreaterThanOrEqual(THRESHOLD_HIDE));
 });
+describe('detector: muros sin la palabra cookie', () => {
+  it('muro de pago polaco "Odrzucam zgody i płacę"', () => expect(scoreFeatures(f({ coverage: 0.3, text: 'Odrzucam zgody i płacę od 5,75 zł / miesiąc. Nie chcę płacić, jednak akceptuję zgody na reklamy' })).score).toBeGreaterThanOrEqual(5));
+  it('muro italiano consentless', () => expect(scoreFeatures(f({ coverage: 0.9, text: 'Hai scelto di non dare il consenso alla profilazione. Accesso Consentless. Cookie policy' })).score).toBeGreaterThanOrEqual(8));
+});
 describe('detector: negativos (falsos positivos)', () => {
   const neg: [string, Partial<Features>][] = [
     ['login', { role: 'dialog', ariaModal: true, text: 'Iniciar sesión. Contraseña. Al entrar aceptas la política de privacidad.' }],

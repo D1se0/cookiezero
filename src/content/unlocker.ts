@@ -33,6 +33,12 @@ export function unlock(doc: Document = document): UnlockReport {
     if (cs.pointerEvents === 'none' && cs.position !== 'fixed' && el.querySelector('p, a, h1, main')) { el.style.setProperty('pointer-events', 'auto', 'important'); changed.push('child:pointer-events'); }
     if (parseFloat(cs.opacity) < 0.95 && cs.position !== 'fixed' && el.querySelector('main, article, p')) { el.style.setProperty('opacity', '1', 'important'); changed.push('child:opacity'); }
   }
+  // inert / aria-hidden en cualquier contenedor grande y visible con contenido (no sólo hijos directos del body)
+  doc.querySelectorAll<HTMLElement>('[inert], [aria-hidden="true"]').forEach((el) => {
+    if (/^(svg|img|i|use|path)$/i.test(el.tagName)) return;
+    const r = el.getBoundingClientRect(); const big = r.width * r.height > 0.3 * win.innerWidth * win.innerHeight;
+    if (big && win.getComputedStyle(el).display !== 'none' && (el.innerText || '').length > 200) { el.removeAttribute('inert'); el.removeAttribute('aria-hidden'); changed.push('desc:inert'); }
+  });
   // Truncado con max-height + degradado
   let truncated = false;
   doc.querySelectorAll<HTMLElement>('[class*="truncat"], [class*="paywall"], [class*="read-more"], [class*="fade"]').forEach((el) => {

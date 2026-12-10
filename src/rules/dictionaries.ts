@@ -80,7 +80,7 @@ export const COOKIE_WORDS = [
   'cookie', 'cookies', 'galleta', 'galletas', 'consentimiento', 'consent', 'privacidad', 'privacy', 'rgpd', 'gdpr', 'socios', 'partners', 'proveedores', 'vendors',
   'tratamiento de datos', 'interes legitimo', 'legitimate interest', 'datenschutz', 'einwilligung', 'zustimmung', 'vie privee', 'confidentialite', 'temoins', 'donnees personnelles',
   'privacidade', 'privacy policy', 'politica de privacidad', 'privacybeleid', 'toestemming', 'prywatnosc', 'zgoda', 'integritet', 'samtycke', 'privatliv', 'samtykke', 'evaste', 'suostumus',
-  'soukromi', 'souhlas', 'informativa', 'consenso', 'galetes', 'kontsentimendua', 'cookieak', 'tracking', 'rastreo', 'tecnologias similares', 'similar technologies', 'publicidad personalizada', 'personalised ads', 'personalized ads',
+  'soukromi', 'souhlas', 'zgody', 'zgode', 'profilazione', 'profilacja', 'consentless', 'abonament', 'reklam', 'informativa', 'consenso', 'galetes', 'kontsentimendua', 'cookieak', 'tracking', 'rastreo', 'tecnologias similares', 'similar technologies', 'publicidad personalizada', 'personalised ads', 'personalized ads',
 ];
 
 // Texto que indica que NO es un banner de cookies (login, edad, newsletter...).

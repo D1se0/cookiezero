@@ -12,7 +12,7 @@ console.log(`${queue.length}/${urls.length} URLs por probar (concurrencia ${conc
 const ANTIBOT = /captcha|are you a robot|access denied|just a moment|verify you are human|unusual traffic|checking your browser|attention required/i;
 
 async function tcf() { try { return await new Promise((res) => { if (typeof window.__tcfapi !== 'function') return res({ present: false, anyConsent: false }); const t = setTimeout(() => res({ present: true, anyConsent: false, timeout: true }), 2000);
-  window.__tcfapi('getTCData', 2, (d, ok) => { clearTimeout(t); res({ present: true, anyConsent: !!ok && Object.values(d?.purpose?.consents || {}).some(Boolean) }); }); }); } catch { return { present: false, anyConsent: false }; } }
+  window.__tcfapi('getTCData', 2, (d, ok) => { clearTimeout(t); res({ present: true, ev: d?.eventStatus, anyConsent: !!ok && Object.values(d?.purpose?.consents || {}).some(Boolean) }); }); }); } catch { return { present: false, anyConsent: false }; } }
 
 async function visit(url, withExt, id, tag) {
   const dir = fs.mkdtempSync(path.join(WORK, 'profiles', `s-`)); const args = ['--headless=new', '--disable-dev-shm-usage'];
@@ -44,7 +44,9 @@ async function worker() {
     let verdict;
     if (base.navError || base.fatal) verdict = 'error-red'; else if (base.antibot || withx?.antibot) verdict = 'skipped-antibot';
     else if (!base.s10?.bannerAfter && !base.s6?.bannerAfter) verdict = withx && (!withx.s10 || !withx.s10.scrollOk || !withx.s10.clickOk) && base.s10?.scrollOk ? 'sin-banner-ROTURA' : 'sin-banner-ok';
-    else { const m = withx?.s10; verdict = m && !m.bannerAfter && m.clickOk && m.scrollOk && m.noBlur && m.noInert && !withx.s6?.bannerAfter ? 'resuelto' : 'FALLO'; }
+    else { const m = withx?.s10; const reappeared = withx?.s6 && !withx.s6.bannerAfter && m?.bannerAfter; // limpia a los 6 s y reaparece a los 10 s
+    const clickBad = !m?.clickOk && (m?.culprits || []).some((c) => !(base.s10?.culprits || []).includes(c) || base.s10?.clickOk !== false);
+    verdict = m && !m.bannerAfter && !clickBad && m.scrollOk && m.noBlur && m.noInert && !reappeared ? 'resuelto' : 'FALLO'; }
     rec.verdict = verdict; rec.acceptedByMistake = !!withx?.tcf?.anyConsent && !base.tcf?.anyConsent;
     fs.writeFileSync(path.join(outDir, u.id + '.json'), JSON.stringify(rec, null, 1));
     console.log(verdict.padEnd(18), (withx?.method || '-').padEnd(22), u.url, base.navError ? '| ' + base.navError : '');

@@ -16,14 +16,18 @@ function callMain<T = any>(type: string, extra: object = {}, timeout = 3000): Pr
   });
 }
 const status: PageStatus = { method: 'none', url: location.href };
-const report = (s: Partial<PageStatus>) => { Object.assign(status, s); try { document.documentElement.setAttribute('data-cookiezero', status.method + (status.cmp ? ':' + status.cmp : '')); } catch { /* */ } try { ext.runtime.sendMessage({ type: 'status', status }); } catch { /* */ } };
+const report = (s: Partial<PageStatus>) => { Object.assign(status, s); if (window !== window.top && status.method !== 'none') { try { window.parent.postMessage({ ch: CHANNEL, dir: 'frame-up', method: status.method, cmp: status.cmp, detail: status.detail }, '*'); } catch { /* */ } } try { document.documentElement.setAttribute('data-cookiezero', status.method + (status.cmp ? ':' + status.cmp : '')); } catch { /* */ } try { ext.runtime.sendMessage({ type: 'status', status }); } catch { /* */ } };
+// Un iframe de CMP (p. ej. Sourcepoint) se destruye al resolver: avisa al documento superior para que el estado/popup sea correcto.
+window.addEventListener('message', (e) => { const d = e.data; if (e.source !== window && d?.ch === CHANNEL && d.dir === 'frame-up' && ['api', 'button', 'heuristic'].includes(d.method)) report({ method: d.method, cmp: d.cmp, detail: d.detail }); });
 const hideNode = (el: Element) => { (el as HTMLElement).style.setProperty('display', 'none', 'important'); el.setAttribute('data-cz-hidden', ''); };
 
+/** En iframes: informar de que se va a pulsar un botón de rechazo (el iframe puede destruirse al resolver). */
+const announce = () => { if (window !== window.top) report({ method: 'button', detail: 'Rechazado pulsando botón (iframe del CMP)' }); };
 async function resolveCandidate(c: Candidate): Promise<Strategy> {
   // Capa 2: rechazo directo (global). Un "reject" suelto de fila NO cuenta: es parte de un panel de preferencias.
   let btns = scoreButtons(c.el);
   const rej = btns.find((b) => b.kind === 'reject' && !isRowReject(b.el));
-  if (rej) { realClick(rej.el); await sleep(500); if (!c.el.isConnected || !isShown(c.el)) return 'button'; }
+  if (rej) { announce(); realClick(rej.el); await sleep(500); if (!c.el.isConnected || !isShown(c.el)) return 'button'; }
   // Modo panel (2ª capa): desmarcar todo + rechazar cada fila + guardar/aplicar
   btns = scoreButtons(c.el);
   const rows = btns.filter((b) => b.kind === 'reject' && isRowReject(b.el)); const saveBtn = btns.find((b) => b.kind === 'save');
@@ -32,7 +36,7 @@ async function resolveCandidate(c: Candidate): Promise<Strategy> {
     uncheckAll(c.el); clickRowRejects(c.el); await sleep(300);
     const fin = scoreButtons(c.el).find((b) => b.kind === 'save') ?? scoreButtons(c.el).find((b) => b.kind === 'reject' && isAllLabel(b.el));
     dbg('panel', `rows=${rows.length}`, fin ? fin.el.textContent?.trim().slice(0, 30) : 'sin-guardar');
-    if (fin) { realClick(fin.el); await sleep(600); if (!c.el.isConnected || !isShown(c.el)) return 'button'; }
+    if (fin) { announce(); realClick(fin.el); await sleep(600); if (!c.el.isConnected || !isShown(c.el)) return 'button'; }
   }
   // Flujo de dos pasos: ajustes -> desmarcar todo (+ rechazos por fila) -> "rechazar todo" o "guardar/aplicar". Máx. 2 intentos por banner.
   btns = scoreButtons(c.el); const set = btns.find((b) => b.kind === 'settings');
@@ -49,7 +53,7 @@ async function resolveCandidate(c: Candidate): Promise<Strategy> {
       if (i === 11 || i === 3) dbg('final-scan', i, JSON.stringify(again.map((b) => b.kind + ':' + (b.el.textContent || '').trim().slice(0, 20))), JSON.stringify(listLabels(scope).slice(0, 40)));
     }
     dbg('settings-flow', pick ? `${pick.kind}:${pick.el.textContent?.trim().slice(0, 30)}` : 'sin-boton-final');
-    if (pick) { realClick(pick.el); await sleep(700); if (!c.el.isConnected || !isShown(c.el)) return 'button'; }
+    if (pick) { announce(); realClick(pick.el); await sleep(700); if (!c.el.isConnected || !isShown(c.el)) return 'button'; }
   }
   return 'none';
 }
