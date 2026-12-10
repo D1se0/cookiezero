@@ -1,6 +1,6 @@
 import { ext, CHANNEL, DEFAULT_SETTINGS, Settings, PageStatus, Strategy } from '../shared/api';
 import { findCandidates, Candidate } from './detector/detect';
-import { THRESHOLD_REMOVE, cookieHits } from './detector/score';
+import { cookieHits } from './detector/score';
 import { scoreButtons, realClick, uncheckAll, listLabels, clickRowRejects, isAllLabel, isRowReject } from './resolvers/buttons';
 import { unlock, removeBackdrops } from './unlocker';
 import { startGuardian } from './guardian';
@@ -18,8 +18,23 @@ function callMain<T = any>(type: string, extra: object = {}, timeout = 3000): Pr
 const status: PageStatus = { method: 'none', url: location.href };
 const report = (s: Partial<PageStatus>) => { Object.assign(status, s); if (window !== window.top && status.method !== 'none') { try { window.parent.postMessage({ ch: CHANNEL, dir: 'frame-up', method: status.method, cmp: status.cmp, detail: status.detail }, '*'); } catch { /* */ } } try { document.documentElement.setAttribute('data-cookiezero', status.method + (status.cmp ? ':' + status.cmp : '')); } catch { /* */ } try { ext.runtime.sendMessage({ type: 'status', status }); } catch { /* */ } };
 // Un iframe de CMP (p. ej. Sourcepoint) se destruye al resolver: avisa al documento superior para que el estado/popup sea correcto.
-window.addEventListener('message', (e) => { const d = e.data; if (e.source !== window && d?.ch === CHANNEL && d.dir === 'frame-up' && ['api', 'button', 'heuristic'].includes(d.method)) report({ method: d.method, cmp: d.cmp, detail: d.detail }); });
-const hideNode = (el: Element) => { (el as HTMLElement).style.setProperty('display', 'none', 'important'); el.setAttribute('data-cz-hidden', ''); };
+window.addEventListener('message', (e) => {
+  const d0 = e.data;
+  if (e.source !== window && d0?.ch === CHANNEL && d0.dir === 'frame-up' && d0.kind === 'wall') {
+    // Sólo si el iframe es realmente un muro: fijo/posicionado y grande. Nunca un embed cualquiera.
+    const fr = Array.from(document.querySelectorAll('iframe')).find((f) => f.contentWindow === e.source); if (!fr) return;
+    const r = fr.getBoundingClientRect(); const big = (r.width * r.height) / (innerWidth * innerHeight) > 0.25;
+    let fixed = false; for (let p: Element | null = fr; p && p !== document.documentElement; p = p.parentElement) { const ps = getComputedStyle(p).position; if (ps === 'fixed' || ps === 'sticky') { fixed = true; break; } }
+    if (big && fixed) { dbg('wall-iframe -> ocultar'); hideNode(wrapperOf(fr)); report({ method: 'heuristic', detail: 'Muro en iframe sin salida: ocultado' }); unlock(); removeBackdrops(); }
+    return;
+  }
+  const d = e.data; if (e.source !== window && d?.ch === CHANNEL && d.dir === 'frame-up' && ['api', 'button', 'heuristic'].includes(d.method)) report({ method: d.method, cmp: d.cmp, detail: d.detail }); });
+/** Oculta (reversible) con atributo + regla CSS !important + estilo inline. Nunca remove(): hay webs que reinsertan el mismo nodo. */
+const hideNode = (el: Element) => {
+  if (!document.getElementById('cookiezero-hide')) { const st = document.createElement('style'); st.id = 'cookiezero-hide'; // Varias capas: algunas webs reescriben el style inline con `display:flex!important` (que gana a cualquier hoja). Ellas no tocan estas otras propiedades.
+    st.textContent = '[data-cz-hidden]{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important;min-height:0!important;max-height:0!important;overflow:hidden!important;clip-path:inset(100%)!important;transform:scale(0)!important;z-index:-1!important}'; (document.head || document.documentElement).appendChild(st); }
+  (el as HTMLElement).style.setProperty('display', 'none', 'important'); el.setAttribute('data-cz-hidden', '');
+};
 
 /** En iframes: informar de que se va a pulsar un botón de rechazo (el iframe puede destruirse al resolver). */
 const announce = () => { if (window !== window.top) report({ method: 'button', detail: 'Rechazado pulsando botón (iframe del CMP)' }); };
@@ -72,6 +87,17 @@ function allCandidates(): Candidate[] {
   return c;
 }
 const GRACE_IFRAME = 6000, GRACE_PLAIN = 1500;
+/** Sube hasta el envoltorio posicionado más externo que no contenga nada más que el banner (backdrop/frame del muro). */
+function wrapperOf(el: Element): Element {
+  let best = el; const own = ((el as HTMLElement).innerText || '').length;
+  for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    const pos = getComputedStyle(p).position;
+    if (!['fixed', 'absolute', 'sticky'].includes(pos)) { if (((p as HTMLElement).innerText || '').length > own + 120) break; continue; }
+    if (((p as HTMLElement).innerText || '').length > own + 120 || p.querySelector('main, article, video, canvas')) break;
+    best = p;
+  }
+  return best;
+}
 /** Aplica la heurística (eliminar/ocultar) sólo a candidatos que superaron su gracia. Devuelve true si actuó. */
 function heuristicPass(aggressive: boolean, immediate = false): boolean {
   let acted = false;
@@ -82,14 +108,15 @@ function heuristicPass(aggressive: boolean, immediate = false): boolean {
     if (performance.now() - firstSeen.get(c.el)! < (c.el.querySelector('iframe') ? GRACE_IFRAME : immediate ? 0 : GRACE_PLAIN)) continue;
     dbg('HEURISTIC', c.el.tagName + '#' + c.el.id, c.score.reasons.join(','));
     callMain('neutralize', { on: true });
-    if (c.score.score >= THRESHOLD_REMOVE && !aggressive) c.el.remove(); else hideNode(c.el);
-    report({ method: 'heuristic', detail: `Banner ${c.score.score >= THRESHOLD_REMOVE ? 'eliminado' : 'ocultado'} por heurística (${c.score.reasons.join(',')})` }); acted = true;
+    const target = wrapperOf(c.el);
+    hideNode(target);
+    report({ method: 'heuristic', detail: `Banner ocultado por heurística (${c.score.reasons.join(',')})` }); acted = true;
   }
   return acted;
 }
 
 async function run(s: Settings, aggressive = false) {
-  dbg('run start', window === window.top ? 'top' : 'frame', location.href.slice(0, 60)); const t0 = performance.now(); let resolved = false; let closedTries = 0, apiTries = 0, iter = 0;
+  dbg('run start', window === window.top ? 'top' : 'frame', location.href.slice(0, 60)); const t0 = performance.now(); let resolved = false; let closedTries = 0, apiTries = 0, iter = 0, wallSent = false;
   const deadline = t0 + (aggressive ? 5000 : 12000);
   while (performance.now() < deadline) {
     iter++;
@@ -98,6 +125,9 @@ async function run(s: Settings, aggressive = false) {
       if (r?.acted) { report({ method: r.acted === 'button' ? 'button' : 'heuristic', detail: `Shadow DOM cerrado: ${r.acted === 'button' ? 'rechazado' : 'eliminado'}` }); resolved = true; await sleep(300); }
     }
     const cands = allCandidates();
+    if (window !== window.top && !wallSent && !resolved && !cands.length && performance.now() - t0 > 4000) {
+      const bt = (document.body?.innerText || ''); if (bt.length > 150 && cookieHits(bt.slice(0, 3000)) >= 2) { wallSent = true; dbg('frame-wall'); try { window.parent.postMessage({ ch: CHANNEL, dir: 'frame-up', kind: 'wall' }, '*'); } catch { /* */ } }
+    }
     // Capa 1: API (también sin candidato, si el CMP TCF dice que su UI está visible)
     if ((cands.length || iter % 2 === 0) && apiTries < 8 && window === window.top) {
       apiTries++; const api: any = await callMain('api-reject', { force: cands.length > 0 }); dbg('api', JSON.stringify(api?.result), 'gated', api?.gated);

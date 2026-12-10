@@ -21,7 +21,8 @@ export function extractFeatures(el: Element): Features {
     anchoredEdge: r.top <= 4 || Math.abs(r.bottom - vh) <= 4,
     text: text.slice(0, 4000), textLen: text.length, idClass: `${el.id} ${typeof el.className === 'string' ? el.className : ''}`,
     role: el.getAttribute('role') || '', ariaModal: el.getAttribute('aria-modal') === 'true',
-    isMainLike: !!el.querySelector('main, article') || el.matches('main, article, [role=main]'),
+    // Contenido principal = <main>/<article> propio, o que contenga un artículo/main con texto sustancial (las tarjetas de oferta de un muro son <article> pequeños).
+    isMainLike: el.matches('main, article, [role=main]') || Array.from(el.querySelectorAll('main, article, [role=main]')).some((a) => (a.textContent || '').length > 1200),
     hasButtons: !!el.querySelector('button, a, [role=button], input[type=button]'), pageTextRatio: text.length / bodyLen,
   };
 }
