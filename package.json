@@ -1,0 +1,32 @@
+{
+  "name": "cookiezero",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:chrome": "node scripts/build.mjs chrome",
+    "build:firefox": "node scripts/build.mjs firefox",
+    "dev:chrome": "node scripts/dev-chrome.mjs",
+    "dev:firefox": "web-ext run --source-dir dist/firefox --firefox firefox-esr",
+    "lint:firefox": "web-ext lint --source-dir dist/firefox",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:fixtures": "node tests/e2e-chromium/run-fixtures.mjs",
+    "test:sites": "node tests/e2e-chromium/run-sites.mjs",
+    "test:firefox": "node tests/e2e-firefox/run.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/webextension-polyfill": "^0.12.6",
+    "adm-zip": "^0.6.1",
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
+    "playwright": "^1.65.2",
+    "selenium-webdriver": "^4.54.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "web-ext": "^10.9.0",
+    "webextension-polyfill": "^0.12.0"
+  }
+}

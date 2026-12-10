@@ -1,0 +1,7 @@
+node_modules
+dist
+tools
+reports/data
+*.zip
+*.xpi
+.profiles
