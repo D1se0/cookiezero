@@ -54,8 +54,8 @@ if (!w.__cookiezeroMain) {
     const { type, id } = e.data;
     const reply = (data: object) => window.postMessage({ ch: CHANNEL, dir: 'to-iso', id, type: type + ':result', ...data }, window.location.origin === 'null' ? '*' : window.location.origin);
     if (type === 'api-reject') {
-      // Sólo se rechaza si el DOM ya mostró un banner (force) o el CMP TCF dice que su UI está visible: nunca pisar un consentimiento previo.
-      let go = !!e.data.force; if (!go) { const t = await tcfConsentState(w); go = t.event === 'cmpuishown'; }
+      // Sólo con un banner candidato visible (force). El evento TCF 'cmpuishown' NO es fiable (Didomi lo emite sin UI).
+      const go = !!e.data.force;
       reply({ result: go ? await tryApiReject(w) : null, gated: !go });
     }
     else if (type === 'closed-shadow') reply({ acted: await closedShadow() });

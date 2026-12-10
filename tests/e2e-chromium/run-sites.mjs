@@ -42,7 +42,7 @@ async function worker() {
     let withx = null; if (!base.navError && !base.fatal) withx = await visit(u.url, true, u.id, 'ext');
     const rec = { ...u, base, ext: withx, ts: new Date().toISOString() };
     let verdict;
-    if (base.navError || base.fatal) verdict = 'error-red'; else if (base.antibot || withx?.antibot) verdict = 'skipped-antibot';
+    if (base.navError || base.fatal) verdict = 'error-red'; else if (!base.s10 && !base.s6 && !base.s3) verdict = 'error-medicion'; else if (base.antibot || withx?.antibot) verdict = 'skipped-antibot';
     else if (!base.s10?.bannerAfter && !base.s6?.bannerAfter) verdict = withx && (!withx.s10 || (!withx.s10.scrollOk && base.s10?.scrollOk) || (!withx.s10.clickOk && base.s10?.clickOk)) ? 'sin-banner-ROTURA' : 'sin-banner-ok';
     else { const m = withx?.s10; const reappeared = withx?.s6 && !withx.s6.bannerAfter && m?.bannerAfter; // limpia a los 6 s y reaparece a los 10 s
     const clickBad = !m?.clickOk && (m?.culprits || []).some((c) => !(base.s10?.culprits || []).includes(c) || base.s10?.clickOk !== false);

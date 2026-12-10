@@ -129,7 +129,7 @@ async function run(s: Settings, aggressive = false) {
       const bt = (document.body?.innerText || ''); if (bt.length > 150 && cookieHits(bt.slice(0, 3000)) >= 2) { wallSent = true; dbg('frame-wall'); try { window.parent.postMessage({ ch: CHANNEL, dir: 'frame-up', kind: 'wall' }, '*'); } catch { /* */ } }
     }
     // Capa 1: API (también sin candidato, si el CMP TCF dice que su UI está visible)
-    if ((cands.length || iter % 2 === 0) && apiTries < 8 && window === window.top) {
+    if (cands.length && apiTries < 8 && window === window.top) {
       apiTries++; const api: any = await callMain('api-reject', { force: cands.length > 0 }); dbg('api', JSON.stringify(api?.result), 'gated', api?.gated);
       if (api?.result?.ok) { await sleep(500); if (!allCandidates().length) { report({ cmp: api.result.cmp, method: 'api', detail: `${api.result.cmp} — rechazado vía API` }); resolved = true; break; } }
     }

@@ -109,6 +109,9 @@ out['spa-route.html'] = page('spa', `<script>${CONSENT}
 function show(){if(document.getElementById('cookie-banner'))return;document.body.insertAdjacentHTML('beforeend',${JSON.stringify(banner('cookie-banner', 'es', { noSettings: true }).replace(/onclick="window.__rej&&window.__rej\(\)"/, `onclick="__consent='rejected';this.closest('#cookie-banner').remove()"`))});}
 show();setTimeout(function(){history.pushState({},'','?page=2');setTimeout(show,300)},2000);</script>`, { meta: { 'cz-wait': '6500' } });
 
+// 6b) Seguridad: el CMP dice que NO hay decisión pendiente => NO se debe llamar a su API de rechazo (revocaría un consentimiento previo).
+out['safety-didomi-no-decision.html'] = page('safety-didomi', `<div id="cookie-banner" style="position:fixed;bottom:0;left:0;right:0;background:#fff;z-index:99999;padding:16px"><p>Aviso: este sitio usa cookies y datos con socios (privacidad).</p></div>
+<script>${CONSENT}window.Didomi={shouldConsentBeCollected(){return false},setUserDisagreeToAll(){__consent='rejected'}};</script>`, { meta: { 'cz-forbid': 'rejected' } });
 // 7) Trampas: nada de esto debe tocarse
 const trap = (n, body, keep) => { out[`trap-${n}.html`] = page(`trap-${n}`, body + `<script>${CONSENT}</script>`, { meta: { 'cz-keep': keep } }); };
 trap('login-modal', `<div id="keep" role="dialog" aria-modal="true" style="position:fixed;top:20%;left:30%;width:40%;background:#fff;z-index:9999;padding:20px;border:1px solid #000"><h2>Iniciar sesión</h2><input placeholder="email"><input type="password" placeholder="contraseña"><button>Entrar</button><p>Al entrar aceptas la política de privacidad.</p></div>`, '#keep');

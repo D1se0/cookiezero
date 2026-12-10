@@ -11,6 +11,8 @@ export const measure = () => {
   deep(document, (el) => {
     if (bannerAfter || !vis(el)) return;
     const fx = fixedAnc(el); if (!fx || !vis(fx)) return;
+    // Una barra de navegación fija (muchos enlaces, no cubre el viewport) no es un banner aunque tenga un enlace a "cookies".
+    if (fx.querySelectorAll('a').length > 8 && cover(fx) < 0.25) return;
     if (el.tagName === 'IFRAME' && cover(el) > 0.3) { bannerAfter = true; bannerEl = 'IFRAME ' + (el.src || '').slice(0, 60); return; }
     if (el.children.length < 8 && COOKIE.test(el.textContent || '') && (el.textContent || '').length < 1500 && (cover(fx) > 0.05 || fx.getBoundingClientRect().top < 5 || fx.getBoundingClientRect().bottom > vh - 5)) { bannerAfter = true; bannerEl = `${fx.tagName}#${fx.id}.${String(fx.className).slice(0, 40)} <- ${el.tagName}.${String(el.className).slice(0, 25)} "${(el.textContent || '').trim().slice(0, 50)}"`; }
   });

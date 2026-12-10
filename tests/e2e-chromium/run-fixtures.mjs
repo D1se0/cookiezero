@@ -14,7 +14,7 @@ async function worker(i) {
   const ctx = await chromium.launchPersistentContext(dir, { executablePath: exe, headless: false, locale: 'es-ES', timezoneId: 'Europe/Madrid', viewport: { width: 1280, height: 800 },
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--headless=new'] });
   while (queue.length) {
-    const f = queue.shift(); const html = fs.readFileSync(`tests/fixtures/${f}`, 'utf8'); const keep = meta(html, 'cz-keep'); const need = meta(html, 'cz-require'); const wait = +(meta(html, 'cz-wait') || 3000);
+    const f = queue.shift(); const html = fs.readFileSync(`tests/fixtures/${f}`, 'utf8'); const keep = meta(html, 'cz-keep'); const need = meta(html, 'cz-require'); const forbid = meta(html, 'cz-forbid'); const wait = +(meta(html, 'cz-wait') || 3000);
     const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
     await page.goto(`http://127.0.0.1:4101/${f}`); await page.waitForTimeout(3500);
     const m1 = await page.evaluate(measure); await page.waitForTimeout(wait); await page.mouse.wheel(0, 300); await page.waitForTimeout(500); const m2 = await page.evaluate(measure);
@@ -23,6 +23,7 @@ async function worker(i) {
     else {
       for (const [k, ok] of Object.entries({ bannerAfter: !m1.bannerAfter && !m2.bannerAfter, clickOk: m1.clickOk && m2.clickOk, noBlur: m1.noBlur && m2.noBlur, noInert: m1.noInert && m2.noInert, scrollOk: m1.scrollOk && m2.scrollOk })) if (!ok) why.push(k);
       if (need && m2.consent !== need) why.push(`consent=${m2.consent}`);
+      if (forbid && m2.consent === forbid) why.push(`API-LLAMADA-INDEBIDA(${forbid})`);
       pass = why.length === 0;
     }
     if (m2.consent === 'accepted') { pass = false; why.push('ACCEPTED-BY-MISTAKE'); }
