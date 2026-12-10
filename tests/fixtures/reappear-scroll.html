@@ -1,0 +1,7 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>reappscroll</title>
+<meta name="cz-wait" content="6500">
+<style>body{margin:0;font:16px sans-serif;}main{padding:20px}</style></head><body>
+<main><h1>Artículo de prueba</h1><p>Texto del artículo con contenido real que debe seguir siendo legible y navegable.</p><p style="height:3000px">Más contenido.</p></main>
+<script>window.__consent='none';
+function show(){if(document.getElementById('cookie-banner'))return;document.body.insertAdjacentHTML('beforeend',"<div id=\"cookie-banner\" class=\"\" style=\"position:fixed;bottom:0;left:0;right:0;background:#fff;z-index:2147483000;padding:18px;border:1px solid #333;box-shadow:0 0 20px #0006\">\n<p>Utilizamos cookies propias y de terceros para analizar tu navegación y mostrarte publicidad personalizada.</p><button class=\"btn-a\" onclick=\"__consent='accepted'\">Aceptar todo</button> <button class=\"btn-r\" onclick=\"__consent='rejected';this.closest('#cookie-banner').remove()\">Rechazar todo</button> </div>");}
+show();addEventListener('scroll',function(){setTimeout(show,300)},{once:true});</script></body></html>

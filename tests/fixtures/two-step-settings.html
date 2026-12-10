@@ -1,0 +1,8 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>two-step</title>
+<meta name="cz-require" content="rejected">
+<style>body{margin:0;font:16px sans-serif;}main{padding:20px}</style></head><body>
+<main><h1>Artículo de prueba</h1><p>Texto del artículo con contenido real que debe seguir siendo legible y navegable.</p><p style="height:3000px">Más contenido.</p></main>
+<div id="cmp2" style="position:fixed;bottom:0;left:0;right:0;background:#fff;z-index:99999;padding:18px;border:1px solid #000">
+<p>Usamos cookies y tratamos tus datos con socios (interés legítimo).</p><button onclick="__consent='accepted'">Aceptar todo</button> <button id="cfg" onclick="document.getElementById('panel').style.display='block'">Configurar</button>
+<div id="panel" style="display:none"><label><input type="checkbox" checked disabled> Necesarias</label><label><input type="checkbox" id="c1" checked> Analítica</label><label><input type="checkbox" id="c2" checked> Publicidad</label><label><input type="checkbox" id="c3" checked> Interés legítimo</label>
+<button onclick="var any=['c1','c2','c3'].some(function(i){return document.getElementById(i).checked});__consent=any?'accepted':'rejected';document.getElementById('cmp2').remove()">Guardar y salir</button></div></div><script>window.__consent='none';</script></body></html>

@@ -36,6 +36,6 @@ export function scoreFeatures(f: Features): Score {
   // Penalización: texto de login/newsletter/edad/etc. sin identidad clara de cookies.
   if (notCookie > 0 && !ID_CLASS_HINT.test(f.idClass) && hits < 3) { score -= 4 * notCookie; reasons.push('not-cookie'); }
   // Un banner de cookies exige que la palabra "cookie"-like aparezca realmente o un id/clase específico.
-  if (!/cook|galleta|galete|kekse|temoin|evaste|ciastecz|cookieak/.test(t) && !ID_CLASS_HINT.test(f.idClass) && hits < 3) score -= 3;
+  if (!/cook|galleta|galete|kekse|temoin|evaste|ciastecz|cookieak/.test(t) && !ID_CLASS_HINT.test(f.idClass) && hits < 3) { score -= 6; reasons.push('no-cookie-word'); }
   return { score, reasons, cookieHits: hits };
 }

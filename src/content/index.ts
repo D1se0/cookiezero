@@ -40,7 +40,12 @@ const isShown = (el: Element) => { const r = (el as HTMLElement).getBoundingClie
 async function run(s: Settings, aggressive = false) {
   const t0 = performance.now(); let resolved = false;
   const deadline = t0 + (aggressive ? 4000 : 8000);
+  let closedTries = 0;
   while (performance.now() < deadline) {
+    if (closedTries < 3 && document.querySelector('[data-cz-closed-shadow]')) {
+      closedTries++; const r: any = await callMain('closed-shadow');
+      if (r?.acted) { report({ method: r.acted === 'button' ? 'button' : 'heuristic', detail: `Shadow DOM cerrado: ${r.acted === 'button' ? 'rechazado' : 'eliminado'}` }); resolved = true; await sleep(300); }
+    }
     const cands = findCandidates();
     if (cands.length) {
       // Capa 1: API (en MAIN)
